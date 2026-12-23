@@ -14,17 +14,19 @@ jobs:
           java-version: "17"
       - name: Unpack project
         run: |
-          if [ -f app.zip ]; then mkdir -p proj && unzip -o app.zip -d proj; else mkdir -p proj && cp -r . proj/ 2>/dev/null || true; fi
-          ls proj
+          mkdir -p proj
+          for z in *.zip; do unzip -o "$z" -d proj; done
+          F=$(find proj -name settings.gradle.kts | head -1)
+          echo "PROJ=$(dirname "$F")" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
       - name: Accept licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Build debug APK
-        working-directory: proj
+        working-directory: ${{ env.PROJ }}
         run: gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: CarGlass-debug-apk
-          path: proj/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
